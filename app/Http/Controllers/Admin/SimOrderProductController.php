@@ -17,7 +17,7 @@ class SimOrderProductController extends Controller
         return response()->json([
             'success' => true,
             'data' => [
-                'sim_products' => SimOrderProduct::orderBy('id')->get(['id', 'provider_name', 'category', 'price']),
+                'sim_products' => SimOrderProduct::orderBy('id')->get(['id', 'provider_name', 'category', 'limit']),
             ],
         ]);
     }
@@ -32,13 +32,13 @@ class SimOrderProductController extends Controller
                 'max:20',
                 Rule::unique('sim_order_products')->where('provider_name', $request->provider_name),
             ],
-            'price' => ['required', 'numeric', 'min:0', 'max:100000', 'decimal:0,2'],
+            'limit' => ['required', 'integer', 'min:1', 'max:100000'],
         ]);
 
         $product = SimOrderProduct::create([
             'provider_name' => trim($data['provider_name']),
             'category' => trim($data['category']),
-            'price' => $data['price'],
+            'limit' => $data['limit'],
         ]);
 
         if ($request->is('api/*')) {
@@ -57,7 +57,7 @@ class SimOrderProductController extends Controller
         $data = $request->validate([
             'products' => ['required', 'array', 'min:1'],
             'products.*.id' => ['required', 'integer', 'distinct', 'exists:sim_order_products,id'],
-            'products.*.price' => ['required', 'numeric', 'min:0', 'max:100000', 'decimal:0,2'],
+            'products.*.limit' => ['required', 'integer', 'min:1', 'max:100000'],
         ]);
 
         $products = SimOrderProduct::whereKey(collect($data['products'])->pluck('id'))->get()->keyBy('id');
@@ -65,7 +65,7 @@ class SimOrderProductController extends Controller
         DB::transaction(function () use ($data, $products): void {
             foreach ($data['products'] as $productData) {
                 $products->get($productData['id'])->update([
-                    'price' => $productData['price'],
+                    'limit' => $productData['limit'],
                 ]);
             }
         });
@@ -73,17 +73,17 @@ class SimOrderProductController extends Controller
         if ($request->is('api/*')) {
             return response()->json([
                 'success' => true,
-                'message' => 'SIM product prices updated successfully.',
+                'message' => 'SIM product limits updated successfully.',
                 'data' => [
                     'sim_products' => SimOrderProduct::whereKey(collect($data['products'])->pluck('id'))
                         ->orderBy('id')
-                        ->get(['id', 'provider_name', 'category', 'price']),
+                        ->get(['id', 'provider_name', 'category', 'limit']),
                     'updated_count' => count($data['products']),
                 ],
             ]);
         }
 
-        return back()->with('success', 'SIM product prices updated successfully.');
+        return back()->with('success', 'SIM product limits updated successfully.');
     }
 
     public function destroy(Request $request, SimOrderProduct $simOrderProduct): JsonResponse|RedirectResponse

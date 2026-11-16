@@ -444,16 +444,16 @@ The admin list formats posters with `image_url`, `level_ids`, `level_names`, `re
 
 ## NEW — Itemized SIM orders, dynamic products, and retailer order limits
 
-**Latest web-parity changes:** Retailers can order multiple provider/category products in one order. Admins can add products, bulk-update their prices, and remove products. Each order item stores the product category and unit-price snapshot so later catalog changes do not alter order history.
+**Latest web-parity changes:** Retailers can order multiple provider/category products in one order. Admins can add products, bulk-update their per-product order limits, and remove products. All SIM cards are provided for free; each product defines the maximum number of SIM cards a retailer can add in a single order (`limit`).
 
-These are the mobile APIs for the itemized SIM ordering functionality added to the web application. They use Sanctum bearer tokens and JSON. Admin endpoints require an active admin account; retailer endpoints require an active retailer account and approved KYC. SIM quantities and limits are counts of SIM cards, not currency values. The product catalog is managed by admins and includes provider, category, and current unit price.
+These are the mobile APIs for the itemized SIM ordering functionality added to the web application. They use Sanctum bearer tokens and JSON. Admin endpoints require an active admin account; retailer endpoints require an active retailer account and approved KYC. SIM quantities and product limits are counts of SIM cards. The product catalog is managed by admins and includes provider, category, and order limit.
 
 ### Retailer SIM orders
 
 | Method and path | Parameters | Result |
 |---|---|---|
 | `GET /api/retailer/sim-orders` | Optional query `status` (`pending`, `processing`, `dispatched`, `delivered`, `rejected`), `from`, `to`, `page` | Own orders only, paginated 15 per page, with status counts, effective order limit, filters, operators, SIM categories, and current `sim_products` |
-| `POST /api/retailer/sim-orders` | JSON `items` array; each row requires `sim_order_product_id` and integer `quantity` (minimum 0). At least one total SIM is required; product IDs must be unique and total quantity cannot exceed the retailer limit. | Creates one pending order with per-product item rows and current unit-price snapshots; notifies admins; returns `201` |
+| `POST /api/retailer/sim-orders` | JSON `items` array; each row requires `sim_order_product_id` and integer `quantity` (minimum 0). At least one total SIM is required; product IDs must be unique, and quantity per item cannot exceed that product's limit while total quantity cannot exceed the retailer order limit. | Creates one pending order with per-product item rows; notifies admins; returns `201` |
 
 When `users.sim_order_limit` is null, the default limit is **500 SIM cards per order**. The GET response reports the effective limit as `data.sim_order_limit` and `data.stats.sim_order_limit`; the same effective limit is enforced against the sum of all item quantities by POST. Zero-quantity items are ignored when creating the order. Admins can update an individual or bulk retailer limit as described below.
 
@@ -485,15 +485,13 @@ Example create response:
           "sim_order_product_id": 1,
           "provider_name": "EE",
           "category": "10GBP",
-          "quantity": 10,
-          "unit_price": "10.00"
+          "quantity": 10
         },
         {
           "sim_order_product_id": 6,
           "provider_name": "Vodafone",
           "category": "10GBP",
-          "quantity": 15,
-          "unit_price": "10.00"
+          "quantity": 15
         }
       ],
       "dispatched_at": null,
@@ -508,13 +506,13 @@ Example create response:
 
 | Method and path | Parameters | Result |
 |---|---|---|
-| `GET /api/admin/sim-orders` | Optional query `search` (name, shop, or email; max 100 characters), `status`, `from`, `to`, `page` | Paginated orders (15 per page), itemized products and snapshotted prices, global status/quantity stats, last-30-day daily summary, filters, current `sim_products`, and retailer details including each retailer's effective SIM order limit |
+| `GET /api/admin/sim-orders` | Optional query `search` (name, shop, or email; max 100 characters), `status`, `from`, `to`, `page` | Paginated orders (15 per page), itemized products, global status/quantity stats, last-30-day daily summary, filters, current `sim_products`, and retailer details including each retailer's effective SIM order limit |
 | `PUT /api/admin/sim-orders/{simOrder}` | JSON `status` (one of the five statuses above); optional `tracking_notes` (max 1000 characters) | Updates status/notes, sets dispatch/delivery timestamps the first time the corresponding status is entered, notifies the retailer, and returns order with items |
 | `PUT /api/admin/sim-orders/retailers/{retailer}/limit` | JSON `sim_order_limit` (integer from 1 through 100000) | Updates the retailer's per-order limit and returns the retailer ID and new limit |
-| `GET /api/admin/sim-orders/products` | None | Lists current SIM products (`id`, `provider_name`, `category`, `price`) |
-| `POST /api/admin/sim-orders/products` | JSON `provider_name` (string, max 80), `category` (string, max 20; unique per provider), `price` (0–100000, max 2 decimal places) | Adds a product; returns `201` and `data.sim_product` |
-| `PUT /api/admin/sim-orders/product-prices` | JSON `products` array of unique `{id, price}` entries; each ID must exist and each price must be 0–100000 with at most 2 decimal places | Bulk updates prices; returns the updated products and `updated_count` |
-| `DELETE /api/admin/sim-orders/products/{simOrderProduct}` | Product ID | Deletes the current product; existing order item price/category snapshots remain, and the deleted product reference becomes null |
+| `GET /api/admin/sim-orders/products` | None | Lists current SIM products (`id`, `provider_name`, `category`, `limit`) |
+| `POST /api/admin/sim-orders/products` | JSON `provider_name` (string, max 80), `category` (string, max 20; unique per provider), `limit` (integer, 1–100000) | Adds a product; returns `201` and `data.sim_product` |
+| `PUT /api/admin/sim-orders/product-prices` | JSON `products` array of unique `{id, limit}` entries; each ID must exist and each limit must be an integer from 1 through 100000 | Bulk updates product limits; returns the updated products and `updated_count` |
+| `DELETE /api/admin/sim-orders/products/{simOrderProduct}` | Product ID | Deletes the current product; existing order item category snapshots remain, and the deleted product reference becomes null |
 
 The existing `GET /api/admin/retailers` and `GET /api/admin/retailers/{retailer}` responses also include `sim_order_limit`, so the admin app can display the configured override on the retailer profile. A `null` value means the default of 500 applies; use either limit endpoint above to set an explicit value.
 

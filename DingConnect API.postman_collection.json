@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "e331be21-4ef8-49f9-bdf6-23574dacda41",
     "name": "DingConnect API",
-    "description": "DingConnect mobile application API. Set base_url to the application origin and token to a Sanctum bearer token. Requests marked NEW cover features added since API baseline e16d8f6efa17fca87d88a334455c2814b717ae89. See API_DOCUMENTATION.md for request details, validation, and response behavior. Every request includes a saved Postman response example showing its success response format; examples use illustrative values, not live data. Latest web parity: itemized SIM orders, dynamic product management, bulk retailer SIM limits, a default SIM order limit of 500, and multi-provider SIM comparisons with normalized phone matching. See NEW - SIM Orders and NEW - SIM File Comparisons.",
+    "description": "DingConnect mobile application API. Set base_url to the application origin and token to a Sanctum bearer token. Requests marked NEW cover features added since API baseline e16d8f6efa17fca87d88a334455c2814b717ae89. See API_DOCUMENTATION.md for request details, validation, and response behavior. Every request includes a saved Postman response example showing its success response format; examples use illustrative values, not live data. Latest web parity: itemized free SIM orders, dynamic product order limits management, bulk retailer SIM limits, a default SIM order limit of 500, and multi-provider SIM comparisons with normalized phone matching. See NEW - SIM Orders and NEW - SIM File Comparisons.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {

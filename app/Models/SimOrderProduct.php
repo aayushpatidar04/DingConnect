@@ -10,11 +10,11 @@ class SimOrderProduct extends Model
     protected $fillable = [
         'provider_name',
         'category',
-        'price',
+        'limit',
     ];
 
     protected $casts = [
-        'price' => 'decimal:2',
+        'limit' => 'integer',
     ];
 
     public function orderItems(): HasMany

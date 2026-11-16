@@ -97,7 +97,7 @@ class SimOrderController extends Controller
                     'orders' => $orders,
                     'stats' => $stats,
                     'monthly_data' => $monthlyData,
-                    'sim_products' => SimOrderProduct::orderBy('id')->get(['id', 'provider_name', 'category', 'price']),
+                    'sim_products' => SimOrderProduct::orderBy('id')->get(['id', 'provider_name', 'category', 'limit']),
                     'filters' => $filters,
                 ],
             ]);
@@ -108,7 +108,7 @@ class SimOrderController extends Controller
             'stats' => $stats,
             'filters' => $filters,
             'monthlyData' => $monthlyData,
-            'simProducts' => SimOrderProduct::orderBy('id')->get(['id', 'provider_name', 'category', 'price']),
+            'simProducts' => SimOrderProduct::orderBy('id')->get(['id', 'provider_name', 'category', 'limit']),
         ]);
     }
 

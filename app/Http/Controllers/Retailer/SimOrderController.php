@@ -25,7 +25,7 @@ class SimOrderController extends Controller
 
         $operators = Operator::where('is_active', true)->orderBy('name')->get(['id', 'name']);
         $simCategories = ['5GBP', '10GBP', '15GBP', 'Higher'];
-        $simProducts = SimOrderProduct::orderBy('id')->get(['id', 'provider_name', 'category', 'price']);
+        $simProducts = SimOrderProduct::orderBy('id')->get(['id', 'provider_name', 'category', 'limit']);
 
         if ($request->is('api/*')) {
             $filters = $request->validate([
@@ -140,10 +140,15 @@ class SimOrderController extends Controller
                     ]);
                 }
 
+                if ($quantity > $product->limit) {
+                    throw ValidationException::withMessages([
+                        'items' => "Quantity for {$product->provider_name} ({$product->category}) exceeds the maximum order limit of {$product->limit} for this product.",
+                    ]);
+                }
+
                 $order->items()->create([
                     'sim_order_product_id' => $product->id,
                     'category' => $product->category,
-                    'unit_price' => $product->price,
                     'quantity' => $quantity,
                 ]);
             }

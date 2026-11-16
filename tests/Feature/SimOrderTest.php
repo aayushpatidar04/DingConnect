@@ -23,6 +23,7 @@ class SimOrderTest extends TestCase
         $product = SimOrderProduct::where('provider_name', 'EE')
             ->where('category', '10GBP')
             ->firstOrFail();
+        $product->update(['limit' => 500]);
 
         $retailer = User::factory()->create([
             'role' => 'retailer',
@@ -47,7 +48,6 @@ class SimOrderTest extends TestCase
             'sim_order_product_id' => $product->id,
             'category' => '10GBP',
             'quantity' => 100,
-            'unit_price' => '10.00',
         ]);
 
         Notification::assertSentTo($admin, SimOrderPlacedNotification::class);
@@ -123,7 +123,7 @@ class SimOrderTest extends TestCase
         $this->assertEquals(300, $retailer->sim_order_limit);
     }
 
-    public function test_admin_can_update_sim_product_prices_seen_by_retailers(): void
+    public function test_admin_can_update_sim_product_limits_seen_by_retailers(): void
     {
         Notification::fake();
 
@@ -140,14 +140,14 @@ class SimOrderTest extends TestCase
 
         $response = $this->actingAs($admin)->put('/admin/sim-orders/product-prices', [
             'products' => [
-                ['id' => $product->id, 'price' => 12],
+                ['id' => $product->id, 'limit' => 150],
             ],
         ]);
 
         $response->assertRedirect();
         $this->assertDatabaseHas('sim_order_products', [
             'id' => $product->id,
-            'price' => '12.00',
+            'limit' => 150,
         ]);
 
         $this->actingAs($retailer)
@@ -155,19 +155,18 @@ class SimOrderTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Retailer/SimOrders/Index')
-                ->where("simProducts.{$productIndex}.price", '12.00')
+                ->where("simProducts.{$productIndex}.limit", 150)
             );
 
         $this->actingAs($retailer)->post('/retailer/sim-orders', [
             'items' => [
-                ['sim_order_product_id' => $product->id, 'quantity' => 1],
+                ['sim_order_product_id' => $product->id, 'quantity' => 10],
             ],
         ])->assertRedirect();
 
         $this->assertDatabaseHas('sim_order_items', [
             'sim_order_product_id' => $product->id,
-            'unit_price' => '12.00',
-            'quantity' => 1,
+            'quantity' => 10,
         ]);
     }
 
@@ -178,14 +177,14 @@ class SimOrderTest extends TestCase
         $response = $this->actingAs($admin)->post('/admin/sim-orders/products', [
             'provider_name' => 'CustomNetwork',
             'category' => '50GBP',
-            'price' => 45.00,
+            'limit' => 200,
         ]);
 
         $response->assertRedirect();
         $this->assertDatabaseHas('sim_order_products', [
             'provider_name' => 'CustomNetwork',
             'category' => '50GBP',
-            'price' => '45.00',
+            'limit' => 200,
         ]);
 
         $product = SimOrderProduct::where('provider_name', 'CustomNetwork')->firstOrFail();

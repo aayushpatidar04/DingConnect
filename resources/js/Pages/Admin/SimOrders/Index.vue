@@ -80,13 +80,13 @@ const showLimitModal = ref(false);
 const activeRetailer = ref(null);
 
 const limitForm = useForm({
-    sim_order_limit: 500,
+    sim_order_limit: 20,
 });
 
 function openLimitModal(retailer) {
     if (!retailer) return;
     activeRetailer.value = retailer;
-    limitForm.sim_order_limit = retailer.sim_order_limit ?? 500;
+    limitForm.sim_order_limit = retailer.sim_order_limit ?? 20;
     limitForm.clearErrors();
     showLimitModal.value = true;
 }
@@ -101,23 +101,23 @@ function submitLimit() {
     });
 }
 
-const priceForm = useForm({
+const ProductLimitForm = useForm({
     products: props.simProducts.map((product) => ({
         id: product.id,
         provider_name: product.provider_name,
         category: product.category,
-        price: Number(product.price),
+        limit: Number(product.limit),
     })),
 });
 
 watch(
     () => props.simProducts,
     (newProducts) => {
-        priceForm.products = newProducts.map((product) => ({
+        ProductLimitForm.products = newProducts.map((product) => ({
             id: product.id,
             provider_name: product.provider_name,
             category: product.category,
-            price: Number(product.price),
+            limit: Number(product.limit),
         }));
     },
     { deep: true }
@@ -126,7 +126,7 @@ watch(
 const productsByProvider = computed(() => {
     const groups = new Map();
 
-    priceForm.products.forEach((product, index) => {
+    ProductLimitForm.products.forEach((product, index) => {
         if (!groups.has(product.provider_name)) {
             groups.set(product.provider_name, []);
         }
@@ -137,8 +137,8 @@ const productsByProvider = computed(() => {
     return Array.from(groups, ([providerName, products]) => ({ providerName, products }));
 });
 
-function submitProductPrices() {
-    priceForm.put("/admin/sim-orders/product-prices", {
+function submitProductLimits() {
+    ProductLimitForm.put("/admin/sim-orders/product-prices", {
         preserveScroll: true,
     });
 }
@@ -147,7 +147,7 @@ const showAddProductModal = ref(false);
 const addProductForm = useForm({
     provider_name: "",
     category: "",
-    price: 10.00,
+    limit: 20,
 });
 
 function submitNewProduct() {
@@ -368,13 +368,13 @@ const hoveredPoint = ref(null);
             </div>
         </div>
 
-        <!-- Editable SIM product prices -->
+        <!-- Editable SIM product limits -->
         <section class="bg-surface-2 border border-surface-3 rounded-2xl p-6 shadow-sm space-y-5">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
-                    <h3 class="text-lg font-bold text-ink-900">SIM & Top-up Product Prices</h3>
+                    <h3 class="text-lg font-bold text-ink-900">SIM & Top-up Product Limits</h3>
                     <p class="text-sm text-ink-500 mt-1">
-                        Update product prices or add new SIM products dynamically. Retailers will see them immediately.
+                        Update per-product order limits or add new SIM products dynamically. Retailers will see them immediately.
                     </p>
                 </div>
                 <div class="flex items-center space-x-3">
@@ -387,16 +387,16 @@ const hoveredPoint = ref(null);
                     </button>
                     <button
                         type="button"
-                        @click="submitProductPrices"
-                        :disabled="priceForm.processing || simProducts.length === 0"
+                        @click="submitProductLimits"
+                        :disabled="ProductLimitForm.processing || simProducts.length === 0"
                         class="px-5 py-2.5 bg-primary hover:bg-primary-hover text-ink-100 font-medium rounded-xl transition shadow-lg shadow-primary/20 disabled:opacity-50 text-sm"
                     >
-                        {{ priceForm.processing ? "Saving..." : "Save Prices" }}
+                        {{ ProductLimitForm.processing ? "Saving..." : "Save Limits" }}
                     </button>
                 </div>
             </div>
 
-            <InputError :message="priceForm.errors.products" />
+            <InputError :message="ProductLimitForm.errors.products" />
 
             <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
                 <div
@@ -412,7 +412,7 @@ const hoveredPoint = ref(null);
                             class="flex items-center justify-between gap-3 rounded-lg bg-surface-2 border border-surface-3 p-3"
                         >
                             <div class="flex items-center justify-between space-x-2">
-                                <label :for="`sim-product-price-${product.id}`" class="text-sm font-medium text-ink-700">
+                                <label :for="`sim-product-limit-${product.id}`" class="text-sm font-medium text-ink-700">
                                     {{ formatCategory(product.category) }} SIM
                                 </label>
                                 <button
@@ -425,20 +425,17 @@ const hoveredPoint = ref(null);
                                 </button>
                             </div>
                             <div class="w-32">
-                                <div class="relative">
-                                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-ink-500">£</span>
-                                    <input
-                                        :id="`sim-product-price-${product.id}`"
-                                        v-model.number="priceForm.products[product.index].price"
-                                        type="number"
-                                        min="0"
-                                        max="100000"
-                                        step="0.01"
-                                        required
-                                        class="w-full border border-surface-3 rounded-lg pl-7 pr-3 py-2 text-sm bg-surface-2 text-ink-900 focus:outline-none focus:border-primary text-right font-semibold"
-                                    />
-                                </div>
-                                <InputError :message="priceForm.errors[`products.${product.index}.price`]" class="mt-1" />
+                                <input
+                                    :id="`sim-product-limit-${product.id}`"
+                                    v-model.number="ProductLimitForm.products[product.index].limit"
+                                    type="number"
+                                    min="1"
+                                    max="100000"
+                                    step="1"
+                                    required
+                                    class="w-full border border-surface-3 rounded-lg px-3 py-2 text-sm bg-surface-2 text-ink-900 focus:outline-none focus:border-primary text-right font-semibold"
+                                />
+                                <InputError :message="ProductLimitForm.errors[`products.${product.index}.limit`]" class="mt-1" />
                             </div>
                         </div>
                     </div>
@@ -774,18 +771,18 @@ const hoveredPoint = ref(null);
 
                     <div>
                         <label class="block text-xs font-semibold text-ink-600 uppercase mb-1">
-                            Price (£)
+                            Max Order Limit (SIMs)
                         </label>
                         <input
-                            v-model.number="addProductForm.price"
+                            v-model.number="addProductForm.limit"
                             type="number"
-                            min="0"
+                            min="1"
                             max="100000"
-                            step="0.01"
+                            step="1"
                             required
                             class="w-full border border-surface-3 rounded-xl px-4 py-2.5 text-sm bg-surface-3 text-ink-900 focus:outline-none focus:border-primary font-semibold"
                         />
-                        <InputError :message="addProductForm.errors.price" class="mt-1" />
+                        <InputError :message="addProductForm.errors.limit" class="mt-1" />
                     </div>
 
                     <div class="flex justify-end space-x-3 pt-2">

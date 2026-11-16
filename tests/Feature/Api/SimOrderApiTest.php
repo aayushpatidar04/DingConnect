@@ -33,7 +33,6 @@ class SimOrderApiTest extends TestCase
         $order->items()->create([
             'sim_order_product_id' => $product->id,
             'category' => $product->category,
-            'unit_price' => $product->price,
             'quantity' => 30,
         ]);
         SimOrder::factory()->for($otherRetailer)->pending()->create(['quantity' => 20]);
@@ -47,13 +46,12 @@ class SimOrderApiTest extends TestCase
             ->assertJsonPath('data.stats.total', 1)
             ->assertJsonPath('data.orders.data.0.id', $order->id)
             ->assertJsonPath('data.orders.data.0.items.0.provider_name', 'Example SIM Provider')
-            ->assertJsonPath('data.orders.data.0.items.0.unit_price', '12.50')
             ->assertJsonMissingPath('data.orders.data.1')
             ->assertJsonFragment([
                 'id' => $product->id,
                 'provider_name' => 'Example SIM Provider',
                 'category' => '10GBP',
-                'price' => '12.50',
+                'limit' => 500,
             ]);
     }
 
@@ -73,7 +71,7 @@ class SimOrderApiTest extends TestCase
             ->postJson('/api/retailer/sim-orders', [
                 'items' => [
                     ['sim_order_product_id' => $product->id, 'quantity' => 25],
-                    ['sim_order_product_id' => $this->createProduct('Second SIM Provider', 'Standard', 8)->id, 'quantity' => 35],
+                    ['sim_order_product_id' => $this->createProduct('Second SIM Provider', 'Standard', 500)->id, 'quantity' => 35],
                 ],
             ]);
 
@@ -82,7 +80,6 @@ class SimOrderApiTest extends TestCase
             ->assertJsonPath('data.order.quantity', 60)
             ->assertJsonPath('data.order.items.0.sim_order_product_id', $product->id)
             ->assertJsonPath('data.order.items.0.provider_name', 'Example SIM Provider')
-            ->assertJsonPath('data.order.items.0.unit_price', '12.50')
             ->assertJsonPath('data.order.status', SimOrder::STATUS_PENDING);
         $this->assertDatabaseHas('sim_orders', [
             'user_id' => $retailer->id,
@@ -92,7 +89,6 @@ class SimOrderApiTest extends TestCase
         $this->assertDatabaseHas('sim_order_items', [
             'sim_order_product_id' => $product->id,
             'quantity' => 25,
-            'unit_price' => '12.50',
         ]);
         Notification::assertSentTo($admin, SimOrderPlacedNotification::class);
     }
@@ -180,7 +176,6 @@ class SimOrderApiTest extends TestCase
         $order->items()->create([
             'sim_order_product_id' => $product->id,
             'category' => $product->category,
-            'unit_price' => $product->price,
             'quantity' => 30,
         ]);
         $token = $admin->createToken('test')->plainTextToken;
@@ -196,7 +191,7 @@ class SimOrderApiTest extends TestCase
                 'id' => $product->id,
                 'provider_name' => 'Example SIM Provider',
                 'category' => '10GBP',
-                'price' => '12.50',
+                'limit' => 500,
             ])
             ->assertJsonPath('data.stats.pending', 1);
 
@@ -208,8 +203,7 @@ class SimOrderApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.order.status', SimOrder::STATUS_DISPATCHED)
-            ->assertJsonPath('data.order.tracking_notes', 'Dispatched by courier.')
-            ->assertJsonPath('data.order.items.0.unit_price', '12.50');
+            ->assertJsonPath('data.order.tracking_notes', 'Dispatched by courier.');
 
         $this->assertDatabaseHas('sim_orders', [
             'id' => $order->id,
@@ -268,12 +262,12 @@ class SimOrderApiTest extends TestCase
     private function createProduct(
         string $providerName = 'Example SIM Provider',
         string $category = '10GBP',
-        float $price = 12.5,
+        int $limit = 500,
     ): SimOrderProduct {
         return SimOrderProduct::create([
             'provider_name' => $providerName,
             'category' => $category,
-            'price' => $price,
+            'limit' => $limit,
         ]);
     }
 }

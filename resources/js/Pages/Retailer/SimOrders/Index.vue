@@ -25,12 +25,6 @@ const totalOrderedQuantity = computed(() => {
     return Object.values(quantities.value).reduce((sum, quantity) => sum + Number(quantity || 0), 0);
 });
 
-const estimatedTotalPrice = computed(() => {
-    return props.simProducts.reduce((total, product) => {
-        return total + Number(product.price) * Number(quantities.value[product.id] || 0);
-    }, 0);
-});
-
 const productsByProvider = computed(() => {
     const groups = new Map();
 
@@ -191,7 +185,6 @@ const statusBadge = (status) => {
                                         <span class="font-bold mr-1">{{ item.provider_name }}</span>
                                         <span class="text-primary bg-primary/10 px-1.5 py-0.5 rounded mr-1">{{ formatCategory(item.category) }}</span>
                                         <span class="font-semibold">({{ item.quantity }})</span>
-                                        <span v-if="item.unit_price !== null" class="ml-1 text-ink-500">@ £{{ formatPrice(item.unit_price) }}</span>
                                     </div>
                                     <span v-if="!order.items || order.items.length === 0" class="text-xs text-ink-400">–</span>
                                 </div>
@@ -291,14 +284,14 @@ const statusBadge = (status) => {
                                         <label :for="`sim-product-${product.id}`" class="block text-sm font-semibold text-ink-900">
                                             {{ formatCategory(product.category) }} SIM
                                         </label>
-                                        <span class="text-xs text-ink-500">Price: £{{ formatPrice(product.price) }}</span>
+                                        <span class="text-xs text-ink-500">Max limit: {{ product.limit }} per order</span>
                                     </div>
                                     <input
                                         :id="`sim-product-${product.id}`"
                                         v-model.number="quantities[product.id]"
                                         type="number"
                                         min="0"
-                                        max="10000"
+                                        :max="product.limit"
                                         class="w-24 border border-surface-3 rounded-lg px-3 py-2 text-sm bg-surface-2 text-ink-900 focus:outline-none focus:border-primary text-center font-bold"
                                     />
                                 </div>
@@ -314,9 +307,6 @@ const statusBadge = (status) => {
                                 :class="totalOrderedQuantity > simOrderLimit ? 'text-red-600' : 'text-primary'"
                             >
                                 {{ totalOrderedQuantity }} / {{ simOrderLimit }}
-                            </span>
-                            <span class="block text-xs text-ink-500">
-                                Estimated total: <strong class="text-ink-800">£{{ formatPrice(estimatedTotalPrice) }}</strong>
                             </span>
                         </div>
                         <InputError :message="orderForm.errors.items" />
