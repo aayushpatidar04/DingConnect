@@ -56,7 +56,16 @@ class ProcessDingWebhook implements ShouldQueue
             ];
 
             $newStatus = $statusMap[strtoupper($this->payload['Status'] ?? '')] ?? 'processing';
-            $failureReason = $this->payload['FailureReason'] ?? null;
+            $failureReason = $this->payload['FailureReason']
+                ?? $this->payload['Message']
+                ?? (is_array($this->payload['ErrorCodes'] ?? null) ? ($this->payload['ErrorCodes'][0] ?? null) : null);
+            $failureReason = is_scalar($failureReason) && trim((string) $failureReason) !== ''
+                ? (string) $failureReason
+                : null;
+
+            if ($newStatus === 'failed' && $failureReason === null) {
+                $failureReason = 'DingConnect reported a failed recharge.';
+            }
 
             DB::table('transactions')->where('id', $transaction->id)->update([
                 'status' => $newStatus,
@@ -105,10 +114,22 @@ class ProcessDingWebhook implements ShouldQueue
                     $transaction->id,
                     "Recharge failed: {$failureReason}"
                 );
+
+                Log::channel('recharge_failures')->error('Recharge failed', [
+                    'transaction_id' => $transaction->id,
+                    'gateway' => 'ding',
+                    'provider_code' => $transaction->provider_code,
+                    'sku_code' => $transaction->sku_code,
+                    'reason' => $failureReason,
+                ]);
             }
 
         } catch (\Throwable $e) {
-            Log::error('ProcessDingWebhook error', ['error' => $e->getMessage(), 'payload' => $this->payload]);
+            Log::channel('recharge_failures')->error('DingConnect recharge webhook processing failed', [
+                'ding_transaction_id' => $this->payload['TransactionId'] ?? null,
+                'reason' => $e->getMessage(),
+                'exception_class' => $e::class,
+            ]);
         }
     }
 }

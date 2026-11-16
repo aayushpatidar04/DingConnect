@@ -15,6 +15,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class ProcessRechargeJob implements ShouldQueue
 {
@@ -46,6 +47,15 @@ class ProcessRechargeJob implements ShouldQueue
         } else {
             $this->processDing($dingService);
         }
+    }
+
+    public function failed(?Throwable $exception): void
+    {
+        $reason = $exception?->getMessage() ?: 'Recharge processing failed after all attempts.';
+
+        $this->logFailure($reason, [
+            'exception_class' => $exception ? $exception::class : null,
+        ]);
     }
 
     // =========================================================================
@@ -118,7 +128,7 @@ class ProcessRechargeJob implements ShouldQueue
                         'readmore_markdown' => $item['ReadMoreMarkdown'] ?? $this->transaction->readmore_markdown,
                     ]);
                 }
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 Log::warning('Product description backfill failed for transaction '.$this->transaction->id.': '.$e->getMessage());
             }
         }
@@ -263,5 +273,21 @@ class ProcessRechargeJob implements ShouldQueue
         );
 
         broadcast(new RechargeFailed($this->transaction));
+
+        $this->logFailure($reason);
+    }
+
+    /**
+     * @param  array<string, mixed>  $additionalContext
+     */
+    private function logFailure(string $reason, array $additionalContext = []): void
+    {
+        Log::channel('recharge_failures')->error('Recharge failed', [
+            'transaction_id' => $this->transaction->id,
+            'gateway' => $this->transaction->gateway ?? 'ding',
+            'provider_code' => $this->transaction->provider_code,
+            'sku_code' => $this->transaction->sku_code,
+            'reason' => $reason,
+        ] + $additionalContext);
     }
 }

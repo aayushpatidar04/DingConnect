@@ -73,6 +73,13 @@ return [
             'replace_placeholders' => true,
         ],
 
+        'recharge_failures' => [
+            'driver' => 'single',
+            'path' => storage_path('logs/recharge-failures.log'),
+            'level' => 'error',
+            'replace_placeholders' => true,
+        ],
+
         'monthly' => [
             'driver' => 'monthly',
             'path' => storage_path('logs/laravel.log'),
