@@ -175,6 +175,10 @@ class RetailerAnalyticsController extends Controller
                 'transactions as transactions_count' => fn (Builder $transactions): Builder => $this->applyActivityDates($transactions, $filters),
                 'transactions as successful_transactions_count' => fn (Builder $transactions): Builder => $this->applyActivityDates($transactions, $filters)
                     ->where('status', 'success'),
+                'transactions as sim_topups_count' => fn (Builder $transactions): Builder => $this->applyActivityDates($transactions, $filters)
+                    ->where('redemption_type', 'Immediate'),
+                'transactions as pin_used_count' => fn (Builder $transactions): Builder => $this->applyActivityDates($transactions, $filters)
+                    ->where('redemption_type', 'ReadReceipt'),
             ])
             ->withSum([
                 'transactions as successful_volume' => fn (Builder $transactions): Builder => $this->applyActivityDates($transactions, $filters)
@@ -196,6 +200,7 @@ class RetailerAnalyticsController extends Controller
                 'users.shop_name',
                 'users.email',
                 'users.city',
+                'users.postcode',
                 'users.is_active',
                 'users.kyc_status',
                 'users.created_at',
@@ -206,12 +211,15 @@ class RetailerAnalyticsController extends Controller
                 'shop_name' => $retailer->shop_name,
                 'email' => $retailer->email,
                 'city' => $retailer->city,
+                'postcode' => $retailer->postcode,
                 'is_active' => $retailer->is_active,
                 'kyc_status' => $retailer->kyc_status,
                 'created_at' => $retailer->created_at?->toDateString(),
                 'connections' => (int) $retailer->retailer_connections_count,
                 'transactions' => (int) $retailer->transactions_count,
                 'successful_transactions' => (int) $retailer->successful_transactions_count,
+                'sim_topups' => (int) $retailer->sim_topups_count,
+                'pin_used' => (int) $retailer->pin_used_count,
                 'successful_volume' => (float) $retailer->successful_volume,
             ])
             ->all();

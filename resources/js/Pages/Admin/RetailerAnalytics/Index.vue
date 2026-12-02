@@ -353,7 +353,7 @@ const labelClass = "block text-xs font-medium text-ink-500 mb-1.5";
                                 {{ formatNumber(retailer.connections) }}
                             </td>
                             <td class="px-4 py-3 text-sm text-ink-700">
-                                {{ retailer.city || "—" }}
+                                {{ retailer.city || "—" }} ({{ retailer.postcode || "—" }})
                             </td>
                             <td class="px-4 py-3 text-sm text-ink-700">
                                 {{ retailer.is_active ? "Active" : "Inactive" }}
@@ -361,8 +361,21 @@ const labelClass = "block text-xs font-medium text-ink-500 mb-1.5";
                             <td class="px-4 py-3 text-sm text-ink-700 capitalize">
                                 {{ retailer.kyc_status }}
                             </td>
-                            <td class="px-4 py-3 text-sm text-ink-700">
-                                {{ formatNumber(retailer.transactions) }}
+                            <td class="px-4 py-3 text-xs text-ink-700">
+                                <div class="flex flex-wrap gap-x-3 gap-y-1">
+                                    <span class="whitespace-nowrap">
+                                        Total: {{ formatNumber(retailer.transactions) }}
+                                    </span>
+                                    <span class="whitespace-nowrap">
+                                        Successful: {{ formatNumber(retailer.successful_transactions) }}
+                                    </span>
+                                    <span class="whitespace-nowrap">
+                                        SIM top-ups: {{ formatNumber(retailer.sim_topups) }}
+                                    </span>
+                                    <span class="whitespace-nowrap">
+                                        PIN used: {{ formatNumber(retailer.pin_used) }}
+                                    </span>
+                                </div>
                             </td>
                             <td class="px-4 py-3 text-sm text-ink-700 whitespace-nowrap">
                                 {{ formatCurrency(retailer.successful_volume) }}

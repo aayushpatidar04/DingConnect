@@ -123,6 +123,33 @@ class RetailerAnalyticsTest extends TestCase
             );
     }
 
+    public function test_connection_reports_include_transaction_breakdowns_by_redemption_type(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $network = $this->createOperator('Vodafone United Kingdom', 'vodafone');
+        $retailer = User::factory()->create(['shop_name' => 'Classified transactions']);
+        $this->addConnections($retailer, $network, 5, 'classified');
+
+        $this->createTransaction($retailer, $network, 10, 'success', 'Immediate', 'pin');
+        $this->createTransaction($retailer, $network, 10, 'failed', 'Immediate', 'data');
+        $this->createTransaction($retailer, $network, 10, 'processing', 'ReadReceipt', 'mobile_topup');
+        $this->createTransaction($retailer, $network, 10, 'success', 'Manual', 'pin');
+
+        $this->actingAs($admin)
+            ->get(route('admin.analytics.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('highestRetailers.0.transactions', 4)
+                ->where('highestRetailers.0.successful_transactions', 2)
+                ->where('highestRetailers.0.sim_topups', 2)
+                ->where('highestRetailers.0.pin_used', 1)
+                ->where('lowestRetailers.0.transactions', 4)
+                ->where('lowestRetailers.0.successful_transactions', 2)
+                ->where('lowestRetailers.0.sim_topups', 2)
+                ->where('lowestRetailers.0.pin_used', 1)
+            );
+    }
+
     public function test_invalid_connection_threshold_is_rejected(): void
     {
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
@@ -160,15 +187,23 @@ class RetailerAnalyticsTest extends TestCase
         }
     }
 
-    private function createTransaction(User $retailer, Operator $operator, int $amount): Transaction
-    {
+    private function createTransaction(
+        User $retailer,
+        Operator $operator,
+        int $amount,
+        string $status = 'success',
+        ?string $redemptionType = null,
+        string $productType = 'mobile_topup',
+    ): Transaction {
         return Transaction::query()->create([
             'user_id' => $retailer->id,
             'mobile_number' => '447700900123',
             'operator_id' => $operator->id,
             'country_id' => $operator->country_id,
             'amount' => $amount,
-            'status' => 'success',
+            'status' => $status,
+            'redemption_type' => $redemptionType,
+            'product_type' => $productType,
         ]);
     }
 }
