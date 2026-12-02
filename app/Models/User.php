@@ -121,10 +121,14 @@ class User extends Authenticatable
             })
             ->when($filters['status'] ?? null, function ($q, $status) {
                 if ($status === 'active') {
-                    $q->where('is_active', true);
+                    $q->where('is_active', true)
+                        ->where('kyc_status', '!=', 'rejected');
                 }
                 if ($status === 'inactive') {
-                    $q->where('is_active', false);
+                    $q->where(function ($query) {
+                        $query->where('is_active', false)
+                            ->orWhere('kyc_status', 'rejected');
+                    });
                 }
             })
             ->when($filters['kyc_status'] ?? null, fn ($q, $v) => $q->where('kyc_status', $v));

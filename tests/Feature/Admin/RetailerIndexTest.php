@@ -42,4 +42,38 @@ class RetailerIndexTest extends TestCase
                 ->where('retailers.data.0.retailer_commission_profile.level.name', 'Gold')
             );
     }
+
+    public function test_rejected_retailers_are_only_listed_as_inactive(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+        $activeRetailer = User::factory()->create([
+            'role' => 'retailer',
+            'is_active' => true,
+            'kyc_status' => 'approved',
+        ]);
+        $rejectedRetailer = User::factory()->create([
+            'role' => 'retailer',
+            'is_active' => true,
+            'kyc_status' => 'rejected',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.retailers.index', ['status' => 'active']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('retailers.data', 1)
+                ->where('retailers.data.0.id', $activeRetailer->id)
+            );
+
+        $this->actingAs($admin)
+            ->get(route('admin.retailers.index', ['status' => 'inactive']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('retailers.data', 1)
+                ->where('retailers.data.0.id', $rejectedRetailer->id)
+            );
+    }
 }

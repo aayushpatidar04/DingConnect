@@ -11,11 +11,13 @@ use App\Models\Wallet;
 use App\Models\WalletLedger;
 use App\Models\WalletTopup;
 use App\Services\WalletService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Maatwebsite\Excel\Facades\Excel;
 use Spatie\Permission\Models\Role;
@@ -266,7 +268,7 @@ class RetailerController extends Controller
         return back()->with('success', "£ {$amount} credited to {$retailer->name}'s wallet!");
     }
 
-    public function processKyc(Request $request, User $retailer)
+    public function processKyc(Request $request, User $retailer): RedirectResponse
     {
         $validated = $request->validate([
             'action' => 'required|in:approve,reject',
@@ -285,6 +287,7 @@ class RetailerController extends Controller
             $retailer->update([
                 'kyc_status' => 'rejected',
                 'kyc_rejection_reason' => $validated['rejection_reason'],
+                'is_active' => false,
             ]);
         }
 
@@ -322,6 +325,56 @@ class RetailerController extends Controller
         $count = $query->update(['sim_order_limit' => $data['sim_order_limit']]);
 
         return back()->with('success', "SIM order limit updated to {$data['sim_order_limit']} for {$count} retailer(s).");
+    }
+
+    public function bulkDeleteRejected(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'retailer_ids' => ['required', 'array', 'min:1'],
+            'retailer_ids.*' => ['required', 'integer', 'distinct'],
+        ]);
+        $retailerIds = array_map('intval', $data['retailer_ids']);
+
+        $deletedCount = DB::transaction(function () use ($retailerIds): int {
+            $retailers = User::query()
+                ->whereIn('id', $retailerIds)
+                ->lockForUpdate()
+                ->get();
+
+            if (
+                $retailers->count() !== count($retailerIds)
+                || $retailers->contains(fn (User $retailer): bool => $retailer->role !== 'retailer' || $retailer->kyc_status !== 'rejected')
+            ) {
+                throw ValidationException::withMessages([
+                    'retailer_ids' => 'Only rejected retailers can be permanently deleted.',
+                ]);
+            }
+
+            $hasFinancialHistory = Transaction::query()
+                ->where(fn ($query) => $query
+                    ->whereIn('user_id', $retailerIds)
+                    ->orWhereIn('admin_id', $retailerIds))
+                ->exists()
+                || WalletTopup::query()->whereIn('user_id', $retailerIds)->exists()
+                || Wallet::query()
+                    ->whereIn('user_id', $retailerIds)
+                    ->where(fn ($query) => $query->where('balance', '!=', 0)->orWhereHas('ledgers'))
+                    ->exists();
+
+            if ($hasFinancialHistory) {
+                throw ValidationException::withMessages([
+                    'retailer_ids' => 'Retailers with transaction history, wallet top-ups, or wallet activity cannot be permanently deleted.',
+                ]);
+            }
+
+            foreach ($retailers as $retailer) {
+                $retailer->delete();
+            }
+
+            return $retailers->count();
+        });
+
+        return back()->with('success', "{$deletedCount} rejected retailer(s) permanently deleted.");
     }
 
     public function destroy(User $retailer)

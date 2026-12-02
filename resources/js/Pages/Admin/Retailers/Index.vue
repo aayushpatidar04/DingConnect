@@ -19,6 +19,18 @@ const selectAll = computed({
         selectedIds.value = val ? props.retailers.data.map(r => r.id) : [];
     }
 });
+const allSelectedRetailersRejected = computed(() => {
+    if (selectedIds.value.length === 0) {
+        return false;
+    }
+
+    const selectedRetailers = props.retailers.data.filter((retailer) =>
+        selectedIds.value.includes(retailer.id),
+    );
+
+    return selectedRetailers.length === selectedIds.value.length
+        && selectedRetailers.every((retailer) => retailer.kyc_status === "rejected");
+});
 
 const showBulkModal = ref(false);
 const bulkForm = useForm({
@@ -26,6 +38,10 @@ const bulkForm = useForm({
     retailer_ids: [],
     sim_order_limit: 20,
 });
+const deleteForm = useForm({
+    retailer_ids: [],
+});
+const deleteError = computed(() => Object.values(deleteForm.errors)[0] ?? "");
 
 function openBulkModal(target) {
     bulkForm.target = target;
@@ -42,6 +58,30 @@ function submitBulk() {
         onSuccess: () => {
             showBulkModal.value = false;
             selectedIds.value = [];
+        },
+    });
+}
+
+function deleteSelectedRejected() {
+    if (!allSelectedRetailersRejected.value || deleteForm.processing) {
+        return;
+    }
+
+    const confirmed = window.confirm(
+        `Permanently delete ${selectedIds.value.length} rejected retailer(s)? This cannot be undone.`,
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    deleteForm.clearErrors();
+    deleteForm.retailer_ids = [...selectedIds.value];
+    deleteForm.delete(route("admin.retailers.bulk-delete-rejected"), {
+        preserveScroll: true,
+        onSuccess: () => {
+            selectedIds.value = [];
+            deleteForm.reset();
         },
     });
 }
@@ -71,6 +111,16 @@ watch(
         }, 400);
     },
     { deep: true },
+);
+
+watch(
+    () => props.retailers.data,
+    (retailers) => {
+        const retailerIds = new Set(retailers.map((retailer) => retailer.id));
+        selectedIds.value = selectedIds.value.filter((id) =>
+            retailerIds.has(id),
+        );
+    },
 );
 
 function reset() {
@@ -119,14 +169,33 @@ const inputClass =
         </div>
 
         <!-- Selected Action Bar -->
-        <div v-if="selectedIds.length > 0" class="bg-primary/10 border border-primary/20 rounded-2xl p-4 flex items-center justify-between">
-            <span class="text-sm font-semibold text-primary">{{ selectedIds.length }} retailer(s) selected</span>
-            <button
-                @click="openBulkModal('selected')"
-                class="px-4 py-2 bg-primary text-ink-100 rounded-xl text-xs font-semibold hover:bg-primary-hover transition shadow-md shadow-primary/20"
-            >
-                Set SIM Limit for Selected
-            </button>
+        <div
+            v-if="selectedIds.length > 0"
+            class="bg-primary/10 border border-primary/20 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+        >
+            <div>
+                <span class="text-sm font-semibold text-primary">
+                    {{ selectedIds.length }} retailer(s) selected
+                </span>
+                <InputError v-if="deleteError" :message="deleteError" class="mt-1" />
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button
+                    @click="openBulkModal('selected')"
+                    class="px-4 py-2 bg-primary text-ink-100 rounded-xl text-xs font-semibold hover:bg-primary-hover transition shadow-md shadow-primary/20"
+                >
+                    Set SIM Limit for Selected
+                </button>
+                <button
+                    v-if="allSelectedRetailersRejected"
+                    type="button"
+                    :disabled="deleteForm.processing"
+                    @click="deleteSelectedRejected"
+                    class="px-4 py-2 bg-red-600 text-white rounded-xl text-xs font-semibold hover:bg-red-700 transition disabled:opacity-50"
+                >
+                    Permanently Delete Rejected
+                </button>
+            </div>
         </div>
 
         <div class="flex gap-2 mb-4">
