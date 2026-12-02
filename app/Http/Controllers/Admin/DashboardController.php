@@ -35,12 +35,20 @@ class DashboardController extends Controller
             'prepay_nation_balance' => $this->getPrepayNationBalance($valuetopupService),
         ];
 
+        $monthStart = now()->startOfMonth();
+        $monthEnd = $monthStart->copy()->endOfMonth();
+
         $topRetailers = User::where('role', 'retailer')
-            ->select('id', 'shop_name', 'name', 'phone')
+            ->select('id', 'shop_name', 'name', 'phone', 'postcode')
             ->withCount([
-                'transactions as month_transactions' => fn ($q) => $q->whereMonth('created_at', now()->month),
-                'transactions as month_success' => fn ($q) => $q->whereMonth('created_at', now()->month)
+                'transactions as month_transactions' => fn ($q) => $q->whereBetween('created_at', [$monthStart, $monthEnd]),
+                'transactions as month_success' => fn ($q) => $q->whereBetween('created_at', [$monthStart, $monthEnd])
                     ->where('status', 'success'),
+                'transactions as month_sim_topups' => fn ($q) => $q
+                    ->whereBetween('created_at', [$monthStart, $monthEnd])
+                    ->where('redemption_type', 'Immediate'),
+                'transactions as month_pin_used' => fn ($q) => $q->whereBetween('created_at', [$monthStart, $monthEnd])
+                    ->where('redemption_type', 'ReadReceipt'),
             ])
             ->orderByDesc('month_success')   // ranked by successful transactions
             ->orderByDesc('month_transactions') // tiebreak on total
@@ -54,6 +62,7 @@ class DashboardController extends Controller
             ->map(fn ($t) => [
                 'id' => $t->id,
                 'retailer' => $t->user?->shop_name ?? $t->user?->name,
+                'postcode' => $t->user?->postcode,
                 'mobile' => $t->mobile_number,
                 'country' => $t->country?->name,
                 'operator' => $t->operator?->name,

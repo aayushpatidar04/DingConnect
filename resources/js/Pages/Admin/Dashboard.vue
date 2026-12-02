@@ -208,20 +208,32 @@ const showLabel = (index) =>
                     >
                         <div>
                             <div class="font-medium text-ink-900">
-                                {{ retailer.shop_name || retailer.name }}
+                                {{ retailer.shop_name || retailer.name }} ({{ retailer.postcode }})
                             </div>
                             <div class="text-sm text-ink-500">
                                 {{ retailer.phone }}
                             </div>
                         </div>
-                        <div class="text-right">
-                            <div class="font-semibold text-primary-light">
-                                {{ retailer.month_success }}
-                                <span class="text-ink-500 font-normal"
-                                    >/ {{ retailer.month_transactions }}</span
-                                >
+                        <div
+                            class="text-right text-xs text-ink-500 flex flex-col gap-1"
+                        >
+                            <div>
+                                <span class="font-semibold text-primary-light">
+                                    {{ retailer.month_sim_topups }}
+                                </span>
+                                SIM top-ups
                             </div>
-                            <div class="text-xs text-ink-500">
+                            <div>
+                                <span class="font-semibold text-primary-light">
+                                    {{ retailer.month_pin_used }}
+                                </span>
+                                PINs used
+                            </div>
+                            <div>
+                                <span class="font-semibold text-primary-light">
+                                    {{ retailer.month_success }} /
+                                    {{ retailer.month_transactions }}
+                                </span>
                                 successful / total
                             </div>
                         </div>
@@ -274,8 +286,8 @@ const showLabel = (index) =>
                                     </div>
                                     <div class="text-xs text-ink-500">
                                         {{ txn.retailer || "Unknown" }}
-                                        <span v-if="txn.country">
-                                            · {{ txn.country }}</span
+                                        <span v-if="txn.postcode">
+                                            · {{ txn.postcode }}</span
                                         >
                                         · {{ txn.created_at }}
                                     </div>
