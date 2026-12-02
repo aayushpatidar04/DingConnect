@@ -26,6 +26,7 @@ class TransactionsExport implements FromQuery, ShouldAutoSize, WithHeadings, Wit
             'Date',
             'Retailer',
             'Shop',
+            'Post Code',
             'Mobile Number',
             'Operator',
             'Country',
@@ -40,7 +41,7 @@ class TransactionsExport implements FromQuery, ShouldAutoSize, WithHeadings, Wit
     public function query(): Builder
     {
         return Transaction::query()
-            ->with(['user:id,name,shop_name', 'operator:id,name', 'country:id,name'])
+            ->with(['user:id,name,shop_name,postcode', 'operator:id,name', 'country:id,name'])
             ->filter($this->filters)
             ->orderByDesc('created_at');
     }
@@ -53,6 +54,7 @@ class TransactionsExport implements FromQuery, ShouldAutoSize, WithHeadings, Wit
             $transaction->created_at?->format('Y-m-d H:i:s') ?? '-',
             $transaction->user?->name ?? '-',
             $transaction->user?->shop_name ?? '-',
+            $transaction->user?->postcode ?? '-',
             $transaction->mobile_number,
             $transaction->operator?->name ?? '-',
             $transaction->country?->name ?? '-',

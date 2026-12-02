@@ -28,7 +28,7 @@ const retailerOptions = computed(() =>
     props.retailers.map((r) => ({
         id: r.id,
         label: r.name,
-        hint: r.shop_name,
+        hint: r.shop_name + " (" + r.postcode + ")",
     })),
 );
 const operatorOptions = computed(() =>
@@ -138,7 +138,7 @@ const formatDate = (date) => {
                 <input
                     v-model="filters.search"
                     type="search"
-                    placeholder="Mobile or receipt number"
+                    placeholder="Mobile, receipt number or postcode"
                     :class="[inputClass, 'w-full']"
                 />
             </div>
@@ -219,6 +219,16 @@ const formatDate = (date) => {
                             <th
                                 class="px-4 py-3 text-left text-xs font-medium text-ink-700 uppercase"
                             >
+                                Shop Name
+                            </th>
+                            <th
+                                class="px-4 py-3 text-left text-xs font-medium text-ink-700 uppercase"
+                            >
+                                Postcode
+                            </th>
+                            <th
+                                class="px-4 py-3 text-left text-xs font-medium text-ink-700 uppercase"
+                            >
                                 Mobile
                             </th>
                             <th
@@ -262,6 +272,12 @@ const formatDate = (date) => {
                             </td>
                             <td class="px-4 py-3 text-sm text-ink-700">
                                 {{ txn.user?.name || "-" }}
+                            </td>
+                            <td class="px-4 py-3 text-sm text-ink-700">
+                                {{ txn.user?.shop_name || "-" }}
+                            </td>
+                            <td class="px-4 py-3 text-sm text-ink-700">
+                                {{ txn.user?.postcode || "-" }}
                             </td>
                             <td
                                 class="px-4 py-3 text-sm font-mono text-ink-700"
