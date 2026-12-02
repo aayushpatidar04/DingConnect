@@ -138,7 +138,7 @@ const formatDate = (date) => {
                 <input
                     v-model="filters.search"
                     type="search"
-                    placeholder="Mobile, receipt number or postcode"
+                    placeholder="Mobile, receipt number, postcode or city"
                     :class="[inputClass, 'w-full']"
                 />
             </div>
@@ -224,7 +224,7 @@ const formatDate = (date) => {
                             <th
                                 class="px-4 py-3 text-left text-xs font-medium text-ink-700 uppercase"
                             >
-                                Postcode
+                                Postcode / City
                             </th>
                             <th
                                 class="px-4 py-3 text-left text-xs font-medium text-ink-700 uppercase"
@@ -277,7 +277,7 @@ const formatDate = (date) => {
                                 {{ txn.user?.shop_name || "-" }}
                             </td>
                             <td class="px-4 py-3 text-sm text-ink-700">
-                                {{ txn.user?.postcode || "-" }}
+                                {{ txn.user?.postcode || "-" }} / {{ txn.user?.city || "-" }}
                             </td>
                             <td
                                 class="px-4 py-3 text-sm font-mono text-ink-700"

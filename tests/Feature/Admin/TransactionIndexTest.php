@@ -14,7 +14,7 @@ class TransactionIndexTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_search_filters_transactions_by_retailer_postcode(): void
+    public function test_search_filters_transactions_by_retailer_postcode_and_city(): void
     {
         $admin = User::factory()->create([
             'role' => 'admin',
@@ -23,10 +23,12 @@ class TransactionIndexTest extends TestCase
         $retailerWithMatchingPostcode = User::factory()->create([
             'role' => 'retailer',
             'postcode' => 'SW1A 1AA',
+            'city' => 'London',
         ]);
         $retailerWithNonMatchingPostcode = User::factory()->create([
             'role' => 'retailer',
             'postcode' => 'AB1 2CD',
+            'city' => 'Manchester',
         ]);
         $country = Country::create([
             'name' => 'United Kingdom',
@@ -66,6 +68,19 @@ class TransactionIndexTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/Transactions/Index')
                 ->where('filters.search', 'SW1A')
+                ->where('filters.status', 'failed')
+                ->has('transactions.data', 1)
+                ->where('transactions.data.0.id', $matchingTransaction->id)
+            );
+
+        $this->actingAs($admin)
+            ->get(route('admin.transactions.index', [
+                'search' => 'Lond',
+                'status' => 'failed',
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('filters.search', 'Lond')
                 ->where('filters.status', 'failed')
                 ->has('transactions.data', 1)
                 ->where('transactions.data.0.id', $matchingTransaction->id)

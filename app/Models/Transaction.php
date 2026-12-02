@@ -72,7 +72,12 @@ class Transaction extends Model
                 $q->where(function ($q) use ($s) {
                     $q->where('mobile_number', 'like', "%{$s}%")
                         ->orWhere('receipt_number', 'like', "%{$s}%")
-                        ->orWhereHas('user', fn (Builder $userQuery) => $userQuery->where('postcode', 'like', "%{$s}%"));
+                        ->orWhereHas('user', function (Builder $userQuery) use ($s) {
+                            $userQuery->where(function (Builder $userQuery) use ($s) {
+                                $userQuery->where('postcode', 'like', "%{$s}%")
+                                    ->orWhere('city', 'like', "%{$s}%");
+                            });
+                        });
                 });
             })
             ->when($f['status'] ?? null, fn ($q, $v) => $q->where('status', $v))

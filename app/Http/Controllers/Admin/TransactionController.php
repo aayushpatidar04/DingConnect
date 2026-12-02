@@ -22,7 +22,7 @@ class TransactionController extends Controller
         $filters = $request->only(self::FILTER_KEYS);
 
         $transactions = Transaction::query()
-            ->with(['user:id,name,shop_name,postcode', 'operator:id,name', 'country:id,name'])
+            ->with(['user:id,name,shop_name,postcode,city', 'operator:id,name', 'country:id,name'])
             ->filter($filters)
             ->orderByDesc('created_at')
             ->paginate(50)
