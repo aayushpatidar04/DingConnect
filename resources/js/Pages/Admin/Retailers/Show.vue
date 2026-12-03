@@ -82,8 +82,11 @@ const activityTypeBadge = (type) => {
     switch (type) {
         case 'debit':
             return 'bg-red-500/20 text-red-600';
+        case 'hold':
+            return 'bg-amber-500/20 text-amber-600';
         case 'topup':
         case 'credit':
+        case 'release':
             return 'bg-green-200 text-green-600';
         case 'refund':
             return 'bg-yellow-500/20 text-yellow-600';
@@ -91,6 +94,8 @@ const activityTypeBadge = (type) => {
             return 'bg-surface-3 text-ink-500';
     }
 };
+
+const isNegative = (type) => type === 'debit' || type === 'hold';
 
 const inputClass =
     "border border-surface-3 rounded-lg px-3 py-2 text-sm bg-surface-3 text-ink-900 input-dark";
@@ -280,12 +285,12 @@ const inputClass =
                                     <td class="px-4 py-3 text-sm font-medium">
                                         <span
                                             :class="[
-                                                activity.type === 'debit'
+                                                isNegative(activity.type)
                                                     ? 'text-red-600'
                                                     : 'text-green-600',
                                             ]"
                                         >
-                                            {{ activity.type === 'debit' ? '-' : '+' }}
+                                            {{ isNegative(activity.type) ? '-' : '+' }}
                                             £ {{ Number(activity.amount).toFixed(2) }}
                                         </span>
                                     </td>
