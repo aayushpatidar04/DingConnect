@@ -79,6 +79,7 @@ class RetailerController extends Controller
             ->when($filters['from'] ?? null, fn ($q, $v) => $q->whereDate('created_at', '>=', $v))
             ->when($filters['to'] ?? null, fn ($q, $v) => $q->whereDate('created_at', '<=', $v))
             ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->get();
 
         $items = collect();
@@ -104,6 +105,7 @@ class RetailerController extends Controller
         foreach ($ledgers as $ledger) {
             $items->push([
                 'id' => 'ledger_'.$ledger->id,
+                'ledger_id' => $ledger->id,
                 'source' => 'ledger',
                 'type' => $ledger->type,
                 'created_at' => $ledger->created_at,
@@ -119,7 +121,14 @@ class RetailerController extends Controller
             ]);
         }
 
-        $items = $items->sortByDesc('created_at')->values();
+        $items = $items->sort(function ($a, $b) {
+            $cmp = $b['created_at'] <=> $a['created_at'];
+            if ($cmp === 0) {
+                return ($b['ledger_id'] ?? 0) <=> ($a['ledger_id'] ?? 0);
+            }
+
+            return $cmp;
+        })->values();
 
         $page = $request->input('page', 1);
         $perPage = 15;
