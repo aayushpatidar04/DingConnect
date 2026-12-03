@@ -82,13 +82,13 @@ class ProcessDingWebhook implements ShouldQueue
             if ($newStatus === 'success' && $transaction->status !== 'success') {
                 $walletService->releaseHold(
                     $transaction->user_id,
-                    (float) $transaction->send_value,
+                    (float) $transaction->amount,
                     $transaction->id,
                     'Recharge confirmed by DingConnect — hold released'
                 );
                 $walletService->debit(
                     $transaction->user_id,
-                    (float) $transaction->send_value,
+                    (float) $transaction->amount,
                     $transaction->id,
                     "Mobile recharge to {$transaction->mobile_number}"
                 );
@@ -110,7 +110,7 @@ class ProcessDingWebhook implements ShouldQueue
             if ($newStatus === 'failed') {
                 $walletService->releaseHold(
                     $transaction->user_id,
-                    (float) $transaction->send_value,
+                    (float) $transaction->amount,
                     $transaction->id,
                     "Recharge failed: {$failureReason}"
                 );

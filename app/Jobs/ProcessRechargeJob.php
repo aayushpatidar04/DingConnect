@@ -136,13 +136,13 @@ class ProcessRechargeJob implements ShouldQueue
         $walletService = app(WalletService::class);
         $walletService->releaseHold(
             $this->transaction->user_id,
-            (float) $this->transaction->send_value,
+            (float) $this->transaction->amount,
             $this->transaction->id,
             'Recharge successful — converting hold to debit'
         );
         $walletService->debit(
             $this->transaction->user_id,
-            (float) $this->transaction->send_value,
+            (float) $this->transaction->amount,
             $this->transaction->id,
             "Mobile recharge to {$this->transaction->mobile_number}"
         );
@@ -232,13 +232,13 @@ class ProcessRechargeJob implements ShouldQueue
             $walletService = app(WalletService::class);
             $walletService->releaseHold(
                 $this->transaction->user_id,
-                (float) $this->transaction->send_value,
+                (float) $this->transaction->amount,
                 $this->transaction->id,
                 'Recharge successful — converting hold to debit'
             );
             $walletService->debit(
                 $this->transaction->user_id,
-                (float) $this->transaction->send_value,
+                (float) $this->transaction->amount,
                 $this->transaction->id,
                 "Mobile recharge to {$this->transaction->mobile_number}"
             );
@@ -267,7 +267,7 @@ class ProcessRechargeJob implements ShouldQueue
         $walletService = app(WalletService::class);
         $walletService->releaseHold(
             $this->transaction->user_id,
-            (float) $this->transaction->send_value,
+            (float) $this->transaction->amount,
             $this->transaction->id,
             "Recharge failed: {$reason}"
         );
