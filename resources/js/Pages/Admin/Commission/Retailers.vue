@@ -227,6 +227,7 @@ const thClass =
                                 />
                             </th>
                             <th :class="thClass">Retailer</th>
+                            <th :class="thClass">Postcode / City</th>
                             <th :class="thClass">Level</th>
                             <th :class="thClass">Actual connections</th>
                             <th :class="thClass">Level connections</th>
@@ -254,6 +255,10 @@ const thClass =
                                 <div class="text-xs text-ink-500">
                                     {{ r.shop_name || r.email }}
                                 </div>
+                            </td>
+                            <td class="px-4 py-3 text-sm text-ink-700">
+                                <div>{{ r.postcode || "—" }}</div>
+                                <div class="text-xs text-ink-500" v-if="r.city">{{ r.city }}</div>
                             </td>
                             <td class="px-4 py-3 text-sm">
                                 <span

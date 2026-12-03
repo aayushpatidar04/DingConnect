@@ -52,6 +52,8 @@ class RetailerLevelController extends Controller
                 'shop_name' => $user->shop_name,
                 'email' => $user->email,
                 'phone' => $user->phone,
+                'postcode' => $user->postcode,
+                'city' => $user->city,
                 'is_active' => (bool) $user->is_active,
                 'level_id' => $level?->id,
                 'level_name' => $level?->name,
