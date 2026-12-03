@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\OperatorPlanController as AdminOperatorPlanContro
 use App\Http\Controllers\Admin\PosterController as AdminPosterController;
 use App\Http\Controllers\Admin\RetailerAnalyticsController;
 use App\Http\Controllers\Admin\RetailerController as AdminRetailerController;
+use App\Http\Controllers\Admin\RetailerCreditLedgerController;
 use App\Http\Controllers\Admin\RetailerLevelController;
 use App\Http\Controllers\Admin\SettingController as AdminSettingController;
 use App\Http\Controllers\Admin\SimComparisonController;
@@ -73,6 +74,7 @@ Route::post('/logout', [AuthController::class, 'logout'])
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(function () {
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
     Route::get('/analytics', [RetailerAnalyticsController::class, 'index'])->name('analytics.index');
+    Route::get('/retailer-credits', [RetailerCreditLedgerController::class, 'index'])->name('retailer-credits.index');
 
     Route::get('/retailers/export', [AdminRetailerController::class, 'export'])->name('retailers.export');
     Route::get('/retailers/create', [AdminRetailerController::class, 'create'])->name('retailers.create');
