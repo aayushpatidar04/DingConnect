@@ -81,6 +81,14 @@ class RetailerAnalyticsController extends Controller
                     ->whereIn('user_id', clone $retailerIds)
                     ->when($filters['network_id'], fn (Builder $query, int $networkId): Builder => $query
                         ->where('operator_id', $networkId))
+                    ->when($filters['registered_from'], fn (Builder $query, string $date): Builder => $query
+                        ->whereDate('created_at', '>=', $date))
+                    ->when($filters['registered_to'], fn (Builder $query, string $date): Builder => $query
+                        ->whereDate('created_at', '<=', $date))
+                    ->when($filters['activity_from'], fn (Builder $query, string $date): Builder => $query
+                        ->whereDate('created_at', '>=', $date))
+                    ->when($filters['activity_to'], fn (Builder $query, string $date): Builder => $query
+                        ->whereDate('created_at', '<=', $date))
                     ->count(),
                 'total_transactions' => $totalTransactions,
                 'successful_transactions' => $successfulTransactions,
@@ -102,6 +110,14 @@ class RetailerAnalyticsController extends Controller
                 ->whereIn('retailer_connections.user_id', clone $retailerIds)
                 ->when($filters['network_id'], fn (Builder $query, int $networkId): Builder => $query
                     ->where('retailer_connections.operator_id', $networkId))
+                ->when($filters['registered_from'], fn (Builder $query, string $date): Builder => $query
+                    ->whereDate('retailer_connections.created_at', '>=', $date))
+                ->when($filters['registered_to'], fn (Builder $query, string $date): Builder => $query
+                    ->whereDate('retailer_connections.created_at', '<=', $date))
+                ->when($filters['activity_from'], fn (Builder $query, string $date): Builder => $query
+                    ->whereDate('retailer_connections.created_at', '>=', $date))
+                ->when($filters['activity_to'], fn (Builder $query, string $date): Builder => $query
+                    ->whereDate('retailer_connections.created_at', '<=', $date))
                 ->selectRaw('operators.id, operators.name, COUNT(*) as connections')
                 ->groupBy('operators.id', 'operators.name')
                 ->orderByDesc('connections')
@@ -280,7 +296,16 @@ class RetailerAnalyticsController extends Controller
      */
     private function applyNetworkFilter(Builder $connections, array $filters): Builder
     {
-        return $connections->when($filters['network_id'], fn (Builder $query, int $networkId): Builder => $query
-            ->where('operator_id', $networkId));
+        return $connections
+            ->when($filters['network_id'], fn (Builder $query, int $networkId): Builder => $query
+                ->where('operator_id', $networkId))
+            ->when($filters['registered_from'], fn (Builder $query, string $date): Builder => $query
+                ->whereDate('created_at', '>=', $date))
+            ->when($filters['registered_to'], fn (Builder $query, string $date): Builder => $query
+                ->whereDate('created_at', '<=', $date))
+            ->when($filters['activity_from'], fn (Builder $query, string $date): Builder => $query
+                ->whereDate('created_at', '>=', $date))
+            ->when($filters['activity_to'], fn (Builder $query, string $date): Builder => $query
+                ->whereDate('created_at', '<=', $date));
     }
 }

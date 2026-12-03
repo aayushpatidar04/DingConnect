@@ -83,6 +83,7 @@ class RetailerAnalyticsTest extends TestCase
             'kyc_status' => 'approved',
         ]);
         $this->addConnections($retailer, $network, 5, 'london');
+        RetailerConnection::where('user_id', $retailer->id)->update(['created_at' => '2026-03-12 12:00:00']);
 
         $otherRetailer = User::factory()->create([
             'shop_name' => 'Leeds Retailer',
